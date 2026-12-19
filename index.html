@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark" data-accent="orange">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Foxy Proxy TG — Telegram без VPN для Android и Windows</title>
+  <meta name="description" content="Лёгкий и быстрый прокси-клиент только для Telegram. Банки, сайты и другие приложения работают напрямую. Для Android и Windows.">
+  <meta property="og:title" content="Foxy Proxy TG — Telegram без VPN">
+  <meta property="og:description" content="Стабильная работа Telegram на Android и Windows с автоподбором прокси. Без регистрации и сбора данных.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0d1117">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f97316'/%3E%3Cpath d='M16 18l10 10h12l10-10 2 22-18 12-18-12 2-22z' fill='%23fff'/%3E%3Ccircle cx='25' cy='35' r='2.5' fill='%230d1117'/%3E%3Ccircle cx='39' cy='35' r='2.5' fill='%230d1117'/%3E%3Cpath d='M29 41l3 3 3-3z' fill='%230d1117'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --transition: 0.2s ease;
+    }
+
+    /* Dark theme (default) */
+    [data-theme="dark"] {
+      --bg: #0b0f17;
+      --bg-elev: #121826;
+      --bg-card: #161e2e;
+      --bg-card-hover: #1b2538;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --code-bg: rgba(0, 0, 0, 0.35);
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.12);
+    }
+
+    /* Light theme */
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-elev: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f1f5f9;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --code-bg: #f1f5f9;
+      --shadow: 0 12px 30px rgba(15, 23, 42, 0.07);
+      --ok: #16a34a;
+      --ok-bg: rgba(22, 163, 74, 0.1);
+    }
+
+    /* Accents matching app styles: Orange & Blue */
+    [data-accent="orange"] {
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --accent-glow: rgba(249, 115, 22, 0.28);
+      --accent-text: #ffffff;
+    }
+    [data-accent="blue"] {
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.15);
+      --accent-glow: rgba(59, 130, 246, 0.28);
+      --accent-text: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      background:
+        radial-gradient(600px 360px at 50% -60px, var(--accent-glow), transparent 70%);
+      opacity: 0.65;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 12px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 4px 14px var(--accent-glow);
+      transition: background var(--transition);
+      flex-shrink: 0;
+    }
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-right: 10px;
+      font-size: 0.92rem;
+    }
+    .nav-links a { color: var(--text-muted); font-weight: 500; }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 58px 0 40px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+    }
+    .badge .pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+    h1 {
+      margin: 0 auto 16px;
+      font-size: clamp(2rem, 4.8vw, 3.1rem);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      max-width: 760px;
+    }
+    .subtitle {
+      margin: 0 auto 34px;
+      font-size: clamp(1rem, 2.2vw, 1.15rem);
+      color: var(--text-muted);
+      max-width: 640px;
+    }
+
+    /* Download cards */
+    .downloads {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      max-width: 760px;
+      margin: 0 auto 18px;
+      text-align: left;
+    }
+    .dl-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform var(--transition), border-color var(--transition);
+    }
+    .dl-card:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    }
+    .dl-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .dl-platform {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.12rem;
+    }
+    .dl-meta {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+      font-size: 0.98rem;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 8px 20px var(--accent-glow);
+      transition: background var(--transition), transform var(--transition);
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      text-decoration: none;
+      transform: translateY(-1px);
+    }
+    .dl-note {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+    .sha-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .sha-val {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.74rem;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all var(--transition);
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .copy-btn.copied { border-color: var(--ok); color: var(--ok); }
+
+    .releases-link {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* Sections */
+    section { padding: 38px 0; }
+    .section-title {
+      font-size: 1.55rem;
+      margin: 0 0 8px;
+      letter-spacing: -0.015em;
+    }
+    .section-sub {
+      color: var(--text-muted);
+      margin: 0 0 24px;
+      font-size: 0.98rem;
+    }
+
+    /* Features */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 22px;
+    }
+    .feature-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      margin-bottom: 12px;
+      font-size: 1.2rem;
+    }
+    .feature-card h3 {
+      margin: 0 0 6px;
+      font-size: 1.05rem;
+    }
+    .feature-card p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    /* Install Guide Tabs */
+    .tabs {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      margin-bottom: 18px;
+      gap: 4px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 9px 18px;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+    .guide-panel {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+    }
+    .guide-panel.active { display: block; }
+    .steps {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 14px;
+    }
+    .steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.88rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .callout {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: var(--ok-bg);
+      border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent);
+      font-size: 0.9rem;
+    }
+    .callout strong { color: var(--ok); }
+    .callout-info {
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+    }
+    .callout-info strong { color: var(--accent); }
+
+    /* FAQ */
+    .faq-list {
+      display: grid;
+      gap: 10px;
+    }
+    details {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+    }
+    summary {
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+      content: "+";
+      font-size: 1.25rem;
+      color: var(--accent);
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    details[open] summary::after { content: "−"; }
+    details p {
+      margin: 12px 0 0;
+      color: var(--text-muted);
+      font-size: 0.93rem;
+    }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 28px;
+      padding: 28px 0 42px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .footer-links {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 720px) {
+      .nav-links { display: none; }
+      .downloads, .features-grid { grid-template-columns: 1fr; }
+      .hero { padding: 40px 0 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
+            <path d="M12 12l12 12h16l12-12 3 26-23 15L9 38l3-26z" fill="#fff"/>
+            <circle cx="24" cy="34" r="3" fill="#0b0f17"/>
+            <circle cx="40" cy="34" r="3" fill="#0b0f17"/>
+            <path d="M28 42l4 4 4-4h-8z" fill="#0b0f17"/>
+          </svg>
+        </span>
+        <span>Foxy Proxy TG</span>
+      </a>
+
+      <div class="nav-controls">
+        <nav class="nav-links" aria-label="Навигация">
+          <a href="#features">Возможности</a>
+          <a href="#install">Установка</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <button class="icon-btn" id="accentToggle" type="button" title="Переключить стиль (оранжевый / синий)">
+          <span class="dot"></span>
+          <span id="accentLabel">Стиль</span>
+        </button>
+        <button class="icon-btn" id="themeToggle" type="button" title="Сменить тему">
+          <span id="themeIcon">☀️</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="badge">
+        <span class="pulse" aria-hidden="true"></span>
+        <span id="versionBadge">Актуальная версия v2.9.6</span>
+      </div>
+      <h1>Telegram без VPN для Android и Windows</h1>
+      <p class="subtitle">
+        Лёгкое приложение, которое ускоряет и стабилизирует <strong>только Telegram</strong>.
+        Банки, сайты и остальные программы продолжают работать напрямую.
+      </p>
+
+      <div class="downloads">
+        <!-- Android -->
+        <article class="dl-card">
+          <div class="dl-head">
+            <div class="dl-platform">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                <line x1="12" y1="18" x2="12.01" y2="18"></line>
+              </svg>
+              <span>Android</span>
+            </div>
+            <span class="dl-meta" id="androidMeta">APK • v2.9.6</span>
+          </div>
+          <a class="btn-primary" id="androidBtn" href="https://github.com/kkk373993-afk/foxy-proxy-tg-releases/releases/download/v2.9.6/FoxyProxyTG-v2.9.6-release.apk">
+            <span>Скачать APK</span>
+          </a>
+          <p class="dl-note">Android 6.0+ (arm64 / arm). Проходит проверку Google Play Защиты.</p>
+          <div class="sha-row" title="Контрольная сумма SHA-256">
+            <span class="sha-val">SHA-256: <span id="androidSha">860852369c7d39d2aeb5733d5d43526956df5e3d89fbb7492d3538325c999245</span></span>
+            <button class="copy-btn" type="button" data-copy="androidSha">Копировать</button>
+          </div>
+        </article>
+
+        <!-- Windows -->
+        <article class="dl-card">
+          <div class="dl-head">
+            <div class="dl-platform">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                <line x1="8" y1="21" x2="16" y2="21"></line>
+                <line x1="12" y1="17" x2="12" y2="21"></line>
+              </svg>
+              <span>Windows</span>
+            </div>
+            <span class="dl-meta" id="windowsMeta">EXE • v2.9.6</span>
+          </div>
+          <a class="btn-primary" id="windowsBtn" href="https://github.com/kkk373993-afk/foxy-proxy-tg-releases/releases/download/v2.9.6/FoxyProxyTG-v2.9.6.exe">
+            <span>Скачать EXE</span>
+          </a>
+          <p class="dl-note">Windows 10 / 11 (64-bit). Не требует установки — работает из системного трея.</p>
+          <div class="sha-row" title="Контрольная сумма SHA-256">
+            <span class="sha-val">SHA-256: <span id="windowsSha">1b165a8cc3c95378bd1a4e25b480c1b2ce1454a53320ab414a9263a32487d9aa</span></span>
+            <button class="copy-btn" type="button" data-copy="windowsSha">Копировать</button>
+          </div>
+        </article>
+      </div>
+
+      <p class="releases-link">
+        Все релизы и файлы контрольных сумм:
+        <a id="releasePageLink" href="https://github.com/kkk373993-afk/foxy-proxy-tg-releases/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+      </p>
+    </section>
+
+    <section id="features">
+      <h2 class="section-title">Почему Foxy Proxy TG</h2>
+      <p class="section-sub">Минимум настроек: запустили один раз и забыли.</p>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon" aria-hidden="true">⚡</div>
+          <h3>Только для Telegram</h3>
+          <p>Локальный MTProto-мост на <code>127.0.0.1</code> ускоряет лишь Telegram. Банковские приложения, госсервисы и браузер идут напрямую без замедления.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon" aria-hidden="true">🔄</div>
+          <h3>Автопереключение при зависании</h3>
+          <p>Если текущий прокси замедлился или перестал отвечать, приложение само переключается на быстрый резервный узел — Telegram переподключается за секунды.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon" aria-hidden="true">🛡️</div>
+          <h3>Без регистрации и слежки</h3>
+          <p>Не нужны аккаунты, подписки или ввод данных. Приложение не собирает личную информацию, не читает переписки и не сохраняет IP-адреса.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon" aria-hidden="true">🎨</div>
+          <h3>Удобство и оформление</h3>
+          <p>На Android — светлая/тёмная темы и 2 стиля иконки (оранжевый и синий). На Windows — один компактный файл, который тихо работает в трее.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2 class="section-title">Установка за 30 секунд</h2>
+      <p class="section-sub">Выберите свою платформу и выполните 4 простых шага.</p>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" type="button" role="tab" aria-selected="true" data-tab="android">Android</button>
+        <button class="tab-btn" type="button" role="tab" aria-selected="false" data-tab="windows">Windows</button>
+      </div>
+
+      <div class="guide-panel active" id="panel-android" role="tabpanel">
+        <ol class="steps">
+          <li><span class="step-num">1</span><span>Скачайте <strong>APK-файл</strong> кнопкой выше.</span></li>
+          <li><span class="step-num">2</span><span>Откройте скачанный файл в папке <strong>«Загрузки»</strong> и разрешите установку из браузера, если Android запросит это впервые.</span></li>
+          <li><span class="step-num">3</span><span>Если появится окно проверки Google Play Защиты — нажмите <strong>«Проверить»</strong>, дождитесь подтверждения и завершите установку.</span></li>
+          <li><span class="step-num">4</span><span>Откройте <strong>Foxy Proxy TG</strong> → нажмите <strong>«Запустить»</strong> → <strong>«Подключить Telegram»</strong> → <strong>«Подключить прокси»</strong>.</span></li>
+        </ol>
+        <div class="callout">
+          <strong>Google Play Защита:</strong> отключать защиту не нужно — приложение не содержит скрытых установщиков и штатно проходит проверку безопасности.
+        </div>
+      </div>
+
+      <div class="guide-panel" id="panel-windows" role="tabpanel">
+        <ol class="steps">
+          <li><span class="step-num">1</span><span>Скачайте <strong>FoxyProxyTG.exe</strong> и сохраните в удобную папку (установщик не требуется).</span></li>
+          <li><span class="step-num">2</span><span>Запустите файл — в правом нижнем углу (в системном трее) появится иконка лисы.</span></li>
+          <li><span class="step-num">3</span><span>Нажмите правой кнопкой по иконке в трее и выберите <strong>«Подключить Telegram»</strong>.</span></li>
+          <li><span class="step-num">4</span><span>Подтвердите добавление локального прокси в Telegram Desktop — готово.</span></li>
+        </ol>
+        <div class="callout callout-info">
+          <strong>Окно Windows SmartScreen:</strong> приложение распространяется независимым разработчиком без платного EV-сертификата, поэтому при первом запуске Windows может показать синее предупреждение. Нажмите <strong>«Подробнее» → «Выполнить в любом случае»</strong>.
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <h2 class="section-title">Частые вопросы</h2>
+      <div class="faq-list">
+        <details>
+          <summary>Это безопасно? Видит ли прокси мои сообщения в Telegram?</summary>
+          <p>Нет. Весь трафик Telegram защищён собственным сквозным/протокольным шифрованием MTProto. Foxy Proxy TG лишь перенаправляет зашифрованный поток до серверов Telegram, не имеет доступа к аккаунту и не собирает личные данные.</p>
+        </details>
+        <details>
+          <summary>Повлияет ли программа на банки, госуслуги или скорость сайтов?</summary>
+          <p>Нет. В отличие от системного VPN, приложение не перехватывает трафик всего устройства — через него работает только Telegram.</p>
+        </details>
+        <details>
+          <summary>Как приходят обновления?</summary>
+          <p>Приложение само проверяет выход новых версий. На Android при появлении обновления покажет баннер и откроет прямую ссылку на скачивание нового APK в браузере; на Windows предложит обновиться прямо из трея.</p>
+        </details>
+        <details>
+          <summary>Как проверить подлинность скачанного файла (SHA-256)?</summary>
+          <p>Сравните контрольную сумму скачанного файла с SHA-256 на этой странице или в файле <code>SHA256SUMS.txt</code> в GitHub Releases. На Windows можно выполнить в PowerShell: <code>Get-FileHash .\FoxyProxyTG-*.exe -Algorithm SHA256</code>.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>🦊 Foxy Proxy TG — независимый проект для стабильной работы Telegram</span>
+      <div class="footer-links">
+        <a href="https://github.com/kkk373993-afk/foxy-proxy-tg-releases/releases" target="_blank" rel="noopener noreferrer">Релизы на GitHub</a>
+        <!-- Раскомментируй строку ниже и вставь ссылку на свой Telegram-канал или чат поддержки: -->
+        <!-- <a href="https://t.me/YOUR_CHANNEL" target="_blank" rel="noopener noreferrer">Telegram-канал</a> -->
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const REPO = "kkk373993-afk/foxy-proxy-tg-releases";
+      const API_LATEST = "https://api.github.com/repos/" + REPO + "/releases/latest";
+
+      // Theme & Accent persistence
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("themeToggle");
+      const themeIcon = document.getElementById("themeIcon");
+      const accentBtn = document.getElementById("accentToggle");
+
+      function applyTheme(t) {
+        root.setAttribute("data-theme", t);
+        themeIcon.textContent = t === "dark" ? "☀️" : "🌙";
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", t === "dark" ? "#0b0f17" : "#f8fafc");
+        try { localStorage.setItem("foxy_theme", t); } catch (_) {}
+      }
+
+      function applyAccent(a) {
+        root.setAttribute("data-accent", a);
+        try { localStorage.setItem("foxy_accent", a); } catch (_) {}
+      }
+
+      let savedTheme = null;
+      let savedAccent = null;
+      try {
+        savedTheme = localStorage.getItem("foxy_theme");
+        savedAccent = localStorage.getItem("foxy_accent");
+      } catch (_) {}
+
+      if (savedTheme === "light" || savedTheme === "dark") {
+        applyTheme(savedTheme);
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) {
+        applyTheme("light");
+      }
+      if (savedAccent === "blue" || savedAccent === "orange") {
+        applyAccent(savedAccent);
+      }
+
+      themeBtn.addEventListener("click", function () {
+        applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      });
+      accentBtn.addEventListener("click", function () {
+        applyAccent(root.getAttribute("data-accent") === "orange" ? "blue" : "orange");
+      });
+
+      // Install Tabs + auto-select platform based on UA
+      const tabBtns = document.querySelectorAll(".tab-btn");
+      const panels = {
+        android: document.getElementById("panel-android"),
+        windows: document.getElementById("panel-windows")
+      };
+
+      function selectTab(name) {
+        tabBtns.forEach(function (btn) {
+          const active = btn.getAttribute("data-tab") === name;
+          btn.classList.toggle("active", active);
+          btn.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        Object.keys(panels).forEach(function (k) {
+          panels[k].classList.toggle("active", k === name);
+        });
+      }
+
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          selectTab(btn.getAttribute("data-tab"));
+        });
+      });
+
+      if (/Windows/i.test(navigator.userAgent)) {
+        selectTab("windows");
+      }
+
+      // Copy SHA-256 buttons
+      document.querySelectorAll(".copy-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const targetId = btn.getAttribute("data-copy");
+          const el = document.getElementById(targetId);
+          if (!el) return;
+          const text = el.textContent.trim();
+          const done = function () {
+            btn.textContent = "Скопировано";
+            btn.classList.add("copied");
+            setTimeout(function () {
+              btn.textContent = "Копировать";
+              btn.classList.remove("copied");
+            }, 1800);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(function () {});
+          }
+        });
+      });
+
+      // Format bytes helper
+      function fmtSize(bytes) {
+        if (!bytes || bytes <= 0) return "";
+        return " • " + (bytes / (1024 * 1024)).toFixed(1) + " МБ";
+      }
+
+      // Auto-sync latest version & links from GitHub Releases API (silent fallback to hardcoded v2.9.6)
+      fetch(API_LATEST, { headers: { "Accept": "application/vnd.github+json" } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (rel) {
+          if (!rel || !rel.tag_name || !Array.isArray(rel.assets)) return;
+          const ver = rel.tag_name.startsWith("v") ? rel.tag_name : "v" + rel.tag_name;
+          const apk = rel.assets.find(function (a) { return /\.apk$/i.test(a.name); });
+          const exe = rel.assets.find(function (a) { return /\.exe$/i.test(a.name); });
+
+          document.getElementById("versionBadge").textContent = "Актуальная версия " + ver;
+          if (rel.html_url) {
+            document.getElementById("releasePageLink").href = rel.html_url;
+          }
+          if (apk && apk.browser_download_url) {
+            document.getElementById("androidBtn").href = apk.browser_download_url;
+            document.getElementById("androidMeta").textContent = "APK • " + ver + fmtSize(apk.size);
+            if (apk.digest && apk.digest.startsWith("sha256:")) {
+              document.getElementById("androidSha").textContent = apk.digest.slice(7);
+            }
+          }
+          if (exe && exe.browser_download_url) {
+            document.getElementById("windowsBtn").href = exe.browser_download_url;
+            document.getElementById("windowsMeta").textContent = "EXE • " + ver + fmtSize(exe.size);
+            if (exe.digest && exe.digest.startsWith("sha256:")) {
+              document.getElementById("windowsSha").textContent = exe.digest.slice(7);
+            }
+          }
+        })
+        .catch(function () {
+          // Keep built-in v2.9.6 fallback links
+        });
+    })();
+  </script>
+</body>
+</html>
