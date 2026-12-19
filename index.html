@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark" data-accent="orange">
+<html lang="ru" data-theme="dark" data-accent="blue">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,7 +9,7 @@
   <meta property="og:description" content="Стабильная работа Telegram на Android и Windows с автоподбором прокси. Без регистрации и сбора данных.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#0d1117">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f97316'/%3E%3Cpath d='M16 18l10 10h12l10-10 2 22-18 12-18-12 2-22z' fill='%23fff'/%3E%3Ccircle cx='25' cy='35' r='2.5' fill='%230d1117'/%3E%3Ccircle cx='39' cy='35' r='2.5' fill='%230d1117'/%3E%3Cpath d='M29 41l3 3 3-3z' fill='%230d1117'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233b82f6'/%3E%3Cpath d='M16 18l10 10h12l10-10 2 22-18 12-18-12 2-22z' fill='%23fff'/%3E%3Ccircle cx='25' cy='35' r='2.5' fill='%230d1117'/%3E%3Ccircle cx='39' cy='35' r='2.5' fill='%230d1117'/%3E%3Cpath d='M29 41l3 3 3-3z' fill='%230d1117'/%3E%3C/svg%3E">
   <style>
     :root {
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
@@ -538,7 +538,7 @@
           <a href="#install">Установка</a>
           <a href="#faq">FAQ</a>
         </nav>
-        <button class="icon-btn" id="accentToggle" type="button" title="Переключить стиль (оранжевый / синий)">
+        <button class="icon-btn" id="accentToggle" type="button" title="Переключить стиль (синий / оранжевый)">
           <span class="dot"></span>
           <span id="accentLabel">Стиль</span>
         </button>
@@ -730,6 +730,11 @@
 
       function applyAccent(a) {
         root.setAttribute("data-accent", a);
+        const icon = document.querySelector('link[rel="icon"]');
+        if (icon) {
+          const hex = a === "orange" ? "%23f97316" : "%233b82f6";
+          icon.href = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='" + hex + "'/%3E%3Cpath d='M16 18l10 10h12l10-10 2 22-18 12-18-12 2-22z' fill='%23fff'/%3E%3Ccircle cx='25' cy='35' r='2.5' fill='%230d1117'/%3E%3Ccircle cx='39' cy='35' r='2.5' fill='%230d1117'/%3E%3Cpath d='M29 41l3 3 3-3z' fill='%230d1117'/%3E%3C/svg%3E";
+        }
         try { localStorage.setItem("foxy_accent", a); } catch (_) {}
       }
 
